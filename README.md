@@ -7,13 +7,13 @@
 在 DSH 的 **插件 → 添加插件** 中输入版本对应的 Release 安装包地址。
 
 ```text
-https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.2/dsh-rest-api-1.0.2.tgz
+https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.3/dsh-rest-api-1.0.3.tgz
 ```
 
 如果 Release 附件下载超时，可在同一安装入口使用该 Release 的 GitHub 标签源码包。
 
 ```text
-https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.2
+https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.3
 ```
 
 ## 填写地址和凭据

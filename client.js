@@ -37,6 +37,7 @@ window.__ModuleLoader__.load({
     function errorText(error) { return error instanceof Error ? error.message : String(error) }
     async function api(path, { method = 'GET', body, signal } = {}) {
       const headers = { accept: 'application/json' }
+      if (method !== 'GET' && method !== 'HEAD') headers['x-dsh-rest-api'] = '1'
       if (body !== undefined) headers['content-type'] = 'application/json'
       const response = await fetch(new URL(`${API}${path}`, document.baseURI), { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin', signal })
       let data

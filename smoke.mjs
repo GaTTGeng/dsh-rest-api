@@ -111,20 +111,25 @@ try {
   assert.equal(JSON.parse(await readFile(join(root, 'rest-api', 'connections.json'), 'utf8')).connections.length, 4)
   await expectError('rest_note', { connection: main.id, action: 'replace', content: '过期内容', expectedLength: 0 }, 'NOTE_CHANGED')
   await expectError('rest_note', { connection: main.id, action: 'append', content: 'x'.repeat(32_001) }, 'NOTE_TOO_LONG')
-  const browserApi = (path = '', method = 'GET', value, requestOrigin = origin) => fetch(`${origin}/rest-api/api${path}`, {
+  const browserApi = (path = '', method = 'GET', value, sourceHeaders = { origin }, requestMarker = { 'x-dsh-rest-api': '1' }) => fetch(`${origin}/rest-api/api${path}`, {
     method,
-    headers: { 'x-test-user': 'owner', origin: requestOrigin, 'content-type': 'application/json' },
+    headers: { 'x-test-user': 'owner', 'content-type': 'application/json', ...sourceHeaders, ...requestMarker },
     body: value === undefined ? undefined : JSON.stringify(value),
   })
   assert.equal((await fetch(`${origin}/rest-api/api`)).status, 403)
-  assert.equal((await browserApi('', 'POST', {}, 'https://untrusted.invalid')).status, 403)
-  const created = await browserApi('', 'POST', { name: 'Browser form', baseUrl: origin, auth: 'bearer', credential: bearer })
+  assert.equal((await fetch(`${origin}/rest-api/api`, { method: 'POST', headers: { 'x-dsh-rest-api': '1' } })).status, 403)
+  assert.equal((await browserApi('', 'POST', {}, { origin: 'https://untrusted.invalid' })).status, 403)
+  assert.equal((await browserApi('', 'POST', {}, { origin: 'null' })).status, 403)
+  assert.equal((await browserApi('', 'POST', {}, { 'sec-fetch-site': 'cross-site' })).status, 403)
+  assert.equal((await browserApi('', 'POST', {}, {}, {})).status, 403)
+  // Electron forwards owner authentication and our header, but strips Origin and Sec-Fetch-Site.
+  const created = await browserApi('', 'POST', { name: 'Desktop form', baseUrl: origin, auth: 'bearer', credential: bearer }, {})
   assert.equal(created.status, 201)
   const { connection } = await created.json()
   assert.equal(connection.credentialConfigured, true)
   assert.equal('credential' in connection, false)
   const path = `/connections/${connection.id}`
-  assert.equal((await browserApi(path, 'PUT', { name: 'Browser edit' })).status, 200)
+  assert.equal((await browserApi(path, 'PUT', { name: 'Browser edit' }, { origin, 'sec-fetch-site': 'same-origin' })).status, 200)
   assert.equal((await browserApi(`${path}/note`, 'PUT', { content: 'Browser note', expectedLength: 0 })).status, 200)
   assert.equal((await (await browserApi(`${path}/note`)).json()).note, 'Browser note')
   assert.equal((await browserApi(path, 'DELETE')).status, 200)
