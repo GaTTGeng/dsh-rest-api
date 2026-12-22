@@ -10,6 +10,12 @@
 https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.1/dsh-rest-api-1.0.1.tgz
 ```
 
+如果 Release 附件下载超时，可在同一安装入口使用该 Release 的 GitHub 标签源码包。
+
+```text
+https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.1
+```
+
 ## 填写地址和凭据
 
 在 **插件 → REST API** 点击 **新增条目**，填写名称、完整基础地址和 Key / Token。基础地址示例：`https://api.example.com/v1`。
@@ -52,4 +58,4 @@ Key / Token 使用 DSH 的独立凭据库，与连接元数据分开。页面和
 node smoke.mjs
 ```
 
-离线测试覆盖模型工具、请求头与请求体、鉴权注入、同源和重定向、超时、凭据掩码、备注按需读取和文件持久化。
+离线测试覆盖模型工具、请求头与请求体、鉴权注入、同源和重定向、超时、凭据掩码、备注按需读取和文件持久化，以及管理页的后端接口。

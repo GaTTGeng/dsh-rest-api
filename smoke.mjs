@@ -13,9 +13,13 @@ const prompt = new Map()
 const credentials = new Map()
 const cleanups = []
 const received = []
+let uiRoute
 const bearer = 'example-bearer-token'
 const custom = 'example-custom-key'
 const server = createServer(async (req, res) => {
+  if (req.url.startsWith('/rest-api/api')) {
+    return uiRoute.handler(req, res, req.headers['x-test-user'] ? { principal: { kind: 'owner' } } : undefined)
+  }
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
   const payload = Buffer.concat(chunks).toString('utf8')
@@ -39,11 +43,11 @@ try {
     },
     tools: { register: def => { tools.set(def.name, def); return () => tools.delete(def.name) } },
     systemPrompt: { section: def => { prompt.set(def.name, def); return () => prompt.delete(def.name) } },
-    webServer: { register: route => { cleanups.push(() => { route.handler = null }); return () => { route.handler = null } } },
-    connection: { requestRejection: req => req.headers.origin === 'https://untrusted.invalid' ? 403 : undefined },
+    webServer: { register: route => { uiRoute = route; return () => { uiRoute = undefined } } },
     effect: fn => { const off = fn(); if (off) cleanups.push(off) },
   }
   apply(ctx)
+  assert.equal(uiRoute.auth, 'required')
   assert.deepEqual([...tools.keys()].sort(), ['rest_manage', 'rest_note', 'rest_request'])
   const runTool = (name, args) => tools.get(name).execute(args, { signal: new AbortController().signal })
   const expectError = async (name, args, code) => {
@@ -107,7 +111,25 @@ try {
   assert.equal(JSON.parse(await readFile(join(root, 'rest-api', 'connections.json'), 'utf8')).connections.length, 4)
   await expectError('rest_note', { connection: main.id, action: 'replace', content: '过期内容', expectedLength: 0 }, 'NOTE_CHANGED')
   await expectError('rest_note', { connection: main.id, action: 'append', content: 'x'.repeat(32_001) }, 'NOTE_TOO_LONG')
-  console.log('✓ HTTP, credentials, redaction, lazy notes, append and conflict checks')
+  const browserApi = (path = '', method = 'GET', value, requestOrigin = origin) => fetch(`${origin}/rest-api/api${path}`, {
+    method,
+    headers: { 'x-test-user': 'owner', origin: requestOrigin, 'content-type': 'application/json' },
+    body: value === undefined ? undefined : JSON.stringify(value),
+  })
+  assert.equal((await fetch(`${origin}/rest-api/api`)).status, 403)
+  assert.equal((await browserApi('', 'POST', {}, 'https://untrusted.invalid')).status, 403)
+  const created = await browserApi('', 'POST', { name: 'Browser form', baseUrl: origin, auth: 'bearer', credential: bearer })
+  assert.equal(created.status, 201)
+  const { connection } = await created.json()
+  assert.equal(connection.credentialConfigured, true)
+  assert.equal('credential' in connection, false)
+  const path = `/connections/${connection.id}`
+  assert.equal((await browserApi(path, 'PUT', { name: 'Browser edit' })).status, 200)
+  assert.equal((await browserApi(`${path}/note`, 'PUT', { content: 'Browser note', expectedLength: 0 })).status, 200)
+  assert.equal((await (await browserApi(`${path}/note`)).json()).note, 'Browser note')
+  assert.equal((await browserApi(path, 'DELETE')).status, 200)
+  assert.equal(credentials.has(`dsh-rest-api/${connection.id}`), false)
+  console.log('✓ HTTP, credentials, redaction, lazy notes, append, conflicts and browser management routes')
 } finally {
   clearTimeout(deadline)
   for (const off of cleanups.reverse()) off()
