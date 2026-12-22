@@ -46,6 +46,13 @@ window.__ModuleLoader__.load({
     }
     const pathFor = id => `/connections/${encodeURIComponent(id)}`
 
+    function SidebarIcon({ size }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+      }, h('path', { d: 'M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4' }))
+    }
+
     function TextField({ label, value, onChange, placeholder, type = 'text', multiline, disabled, hint, name }) {
       const shared = { id: name, name, value, placeholder, required: type !== 'password', disabled, autoComplete: type === 'password' ? 'new-password' : 'off', onChange: event => onChange(event.target.value) }
       return h('label', { className: 'r-api-field' }, h('span', { className: 'r-api-field-label' }, label),
@@ -207,6 +214,11 @@ window.__ModuleLoader__.load({
         const t = ctx.locale.bind(NS)
         ctx.effect(() => { const style = document.createElement('style'); style.dataset.plugin = 'dsh-rest-api'; style.textContent = CSS; document.head.appendChild(style); return () => style.remove() }, 'rest-api: styles')
         ctx.slots.inject('plugins.tab', () => ctx.slots.register({ name: 'plugins.tab', id: 'rest-api', order: 30, label: () => t('title') }, () => h(Page, { ctx })))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist', id: 'rest-api', order: 30, label: () => t('title'),
+        }, SidebarIcon))
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'rest-api' }, () =>
+          h('div', { style: { height: '100%', minHeight: 0, overflow: 'auto' } }, h(Page, { ctx }))))
       },
     }
   },

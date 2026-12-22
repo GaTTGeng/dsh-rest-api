@@ -7,18 +7,18 @@
 在 DSH 的 **插件 → 添加插件** 中输入版本对应的 Release 安装包地址。
 
 ```text
-https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.1/dsh-rest-api-1.0.1.tgz
+https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.2/dsh-rest-api-1.0.2.tgz
 ```
 
 如果 Release 附件下载超时，可在同一安装入口使用该 Release 的 GitHub 标签源码包。
 
 ```text
-https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.1
+https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.2
 ```
 
 ## 填写地址和凭据
 
-在 **插件 → REST API** 点击 **新增条目**，填写名称、完整基础地址和 Key / Token。基础地址示例：`https://api.example.com/v1`。
+点击左侧导航的 **REST API** 打开管理页，也可以从 **插件 → REST API** 进入。点击 **新增条目**，填写名称、完整基础地址和 Key / Token。基础地址示例：`https://api.example.com/v1`。
 
 - **Bearer Token**：自动添加 `Authorization: Bearer <Key/Token>`。
 - **自定义请求头**：例如 `X-API-Key: <Key/Token>`，适合不能使用 Bearer 的接口。
