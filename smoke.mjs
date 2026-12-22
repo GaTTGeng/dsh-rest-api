@@ -36,6 +36,11 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
 try {
   const ctx = {
+    commands: { register: command => {
+      assert.equal(commands.has(command.name), false)
+      commands.set(command.name, command)
+      return () => commands.delete(command.name)
+    } },
     credentials: {
       modifyRecord: async (key, fn) => { const next = await fn(credentials.get(key)); if (next) credentials.set(key, next); return next },
       readRecord: async key => credentials.get(key),
@@ -46,6 +51,7 @@ try {
     webServer: { register: route => { uiRoute = route; return () => { uiRoute = undefined } } },
     effect: fn => { const off = fn(); if (off) cleanups.push(off) },
   }
+  const commands = new Map()
   apply(ctx)
   assert.equal(uiRoute.auth, 'required')
   assert.deepEqual([...tools.keys()].sort(), ['rest_manage', 'rest_note', 'rest_request'])
@@ -132,9 +138,34 @@ try {
   assert.equal((await browserApi(path, 'PUT', { name: 'Browser edit' }, { origin, 'sec-fetch-site': 'same-origin' })).status, 200)
   assert.equal((await browserApi(`${path}/note`, 'PUT', { content: 'Browser note', expectedLength: 0 })).status, 200)
   assert.equal((await (await browserApi(`${path}/note`)).json()).note, 'Browser note')
+  assert.equal(commands.get(connection.id).description, 'REST API · Browser edit')
+  const sent = []
+  const agent = { inject: message => sent.push(['inject', message]), followup: message => sent.push(['followup', message]) }
+  const command = commands.get(connection.id)
+  assert.equal((await command.handler({ agent, rawInput: ' ' })).kind, 'success')
+  assert.equal((await command.handler({ agent, rawInput: '读取 /items' })).kind, 'success')
+  assert.deepEqual(sent.map(([kind]) => kind), ['inject', 'followup'])
+  const context = sent[0][1].content[0].text
+  assert.ok(context.includes(connection.id) && context.includes('rest_note'))
+  assert.ok(!context.includes('Browser note') && !context.includes(bearer))
+  assert.ok(sent[1][1].content[0].text.includes('读取 /items'))
+  assert.equal((await commands.get(missing.id).handler({ agent, rawInput: '读取 /items' })).kind, 'error')
+  assert.equal(sent.length, 2)
   assert.equal((await browserApi(path, 'DELETE')).status, 200)
   assert.equal(credentials.has(`dsh-rest-api/${connection.id}`), false)
-  console.log('✓ HTTP, credentials, redaction, lazy notes, append, conflicts and browser management routes')
+  assert.equal(commands.has(connection.id), false)
+  for (const off of cleanups.splice(0).reverse()) off()
+  assert.equal(commands.size, 0)
+  const ready = new Promise(resolve => {
+    apply({ ...ctx, commands: { register(command) {
+      const off = ctx.commands.register(command)
+      if (command.name === main.id) resolve()
+      return off
+    } } })
+  })
+  await ready
+  assert.equal(commands.get(main.id).description, 'REST API · Main')
+  console.log('✓ REST requests, credentials, notes, management routes and slash commands')
 } finally {
   clearTimeout(deadline)
   for (const off of cleanups.reverse()) off()

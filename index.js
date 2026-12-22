@@ -1,10 +1,11 @@
 import { join } from 'node:path'
 import { homedir } from 'node:os'
+import { randomUUID } from 'node:crypto'
 import { RestService } from './lib/service.js'
 import { RestError } from './lib/store.js'
 import { createApiHandler } from './lib/api.js'
 
-export const inject = ['tools', 'webServer', 'credentials', 'systemPrompt']
+export const inject = ['tools', 'webServer', 'credentials', 'systemPrompt', 'commands']
 
 const TEXT = text => [{ type: 'text', text }]
 const ENTRY_SCHEMA = {
@@ -20,6 +21,7 @@ const ENTRY_SCHEMA = {
 export function apply(ctx) {
   const directory = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'rest-api')
   const service = new RestService(ctx, directory)
+  ctx.effect(() => registerConnectionCommands(ctx.commands, service), 'rest-api: slash commands')
   const register = definition => ctx.effect(() => ctx.tools.register(definition), `rest-api: ${definition.name}`)
   const renderJson = value => TEXT(JSON.stringify(value, null, 2))
   const indexNotes = async value => {
@@ -136,4 +138,63 @@ export function apply(ctx) {
 
   const handler = createApiHandler({ service })
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/rest-api/api', auth: 'required', handler }), 'rest-api: browser API')
+}
+
+function registerConnectionCommands(commands, service) {
+  const registered = new Map()
+  let stopped = false
+  let initializedByChange = false
+
+  function sync(entries) {
+    const byId = new Map(entries.map(entry => [entry.id, entry]))
+    for (const [id, command] of registered) {
+      if (byId.get(id)?.name === command.name) continue
+      command.dispose()
+      registered.delete(id)
+    }
+    for (const { id, name } of entries) {
+      if (registered.has(id)) continue
+      try {
+        const dispose = commands.register({
+          name: id,
+          description: `REST API · ${name}`,
+          input: { hint: '[任务]' },
+          async handler({ agent, rawInput }) {
+            const entry = await service.get(id)
+            if (entry.id !== id) return { kind: 'error', text: '该 REST API 条目已被删除。' }
+            if (entry.auth !== 'none' && !entry.credentialConfigured) {
+              return { kind: 'error', text: `请先在 REST API 管理页为「${entry.name}」填写 Key / Token。` }
+            }
+            const { note } = await service.notes.read(id)
+            const task = rawInput.trim()
+            const context = `当前选中的 REST API 条目是 ${JSON.stringify(entry.name)}（ID：${id}）。使用 rest_request 时将 connection 设为该 ID。` +
+              (note.length ? ' 此条目已有任务备注，如有需要，请先通过 rest_note 的 read 操作读取。' : '')
+            const message = { role: 'user', id: randomUUID(), source: { kind: 'user' }, content: TEXT(task ? `${context}\n\n任务：${task}` : context) }
+            if (task) agent.followup(message)
+            else agent.inject(message)
+            return { kind: 'success', text: task ? `已将「${entry.name}」和任务发给模型。` : `已选择「${entry.name}」。现在可以输入任务。` }
+          },
+        })
+        registered.set(id, { name, dispose })
+      } catch (error) {
+        console.error(`[rest-api] 无法注册命令 /${id}`, error)
+      }
+    }
+  }
+
+  const unsubscribe = service.connections.onChange(entries => {
+    initializedByChange = true
+    sync(entries)
+  })
+  service.connections.list().then(entries => {
+    if (!stopped && !initializedByChange) sync(entries)
+  }).catch(error => {
+    if (!stopped) console.error('[rest-api] 无法加载条目命令', error)
+  })
+  return () => {
+    stopped = true
+    unsubscribe()
+    for (const { dispose } of registered.values()) dispose()
+    registered.clear()
+  }
 }

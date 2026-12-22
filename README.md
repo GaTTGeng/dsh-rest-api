@@ -7,13 +7,13 @@
 在 DSH 的 **插件 → 添加插件** 中输入版本对应的 Release 安装包地址。
 
 ```text
-https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.3/dsh-rest-api-1.0.3.tgz
+https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.4/dsh-rest-api-1.0.4.tgz
 ```
 
 如果 Release 附件下载超时，可在同一安装入口使用该 Release 的 GitHub 标签源码包。
 
 ```text
-https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.3
+https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.4
 ```
 
 ## 填写地址和凭据
@@ -25,6 +25,15 @@ https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.3
 - **无需鉴权**：不注入凭据；可单独用于调用公开接口。
 
 Key / Token 使用 DSH 的独立凭据库，与连接元数据分开。页面和模型工具只显示凭据状态。修改名称或同源路径时，凭据留空可保留当前值。更换服务来源或在页面切换到另一种鉴权方式时，请重新填写凭据。切换到无需鉴权或删除条目时会清除凭据，删除后的备注文件仍可在本地查看。
+
+## 聊天框斜杠命令
+
+在聊天框输入 `/rest-`，按菜单里的条目名称选择。每个条目都有一个与其 ID 相同的命令，改名后命令名称保持稳定，删除条目后命令也会移除。
+
+- `/rest-条目ID` 把所选条目带入当前会话，接着输入任务即可。
+- `/rest-条目ID 查询 /items 接口` 会把条目和任务一起提交给模型。
+
+命令告诉模型使用哪个条目。如果条目有备注，模型可以按需读取，凭据仍由 `rest_request` 调用时自动注入。
 
 ## 给模型的三个工具
 
