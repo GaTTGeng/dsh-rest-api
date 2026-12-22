@@ -1,6 +1,6 @@
 {
   "name": "dsh-rest-api",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Saved REST endpoints and credentials, on-demand requests, and per-entry local task notes.",

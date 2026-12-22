@@ -58,7 +58,7 @@ export function apply(ctx) {
     },
     output: {
       schema: {
-        oneOf: [{ type: 'array', items: ENTRY_SCHEMA }, { ...ENTRY_SCHEMA }, { type: 'object', properties: { removed: { ...ENTRY_SCHEMA } } }],
+        oneOf: [{ type: 'array', items: ENTRY_SCHEMA }, ENTRY_SCHEMA, { type: 'object', required: ['removed'], additionalProperties: false, properties: { removed: ENTRY_SCHEMA } }],
       },
       render: (_, value) => renderJson(value),
     },
