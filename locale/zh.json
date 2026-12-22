@@ -1,0 +1,1 @@
+{"meta":{"title":"REST API","description":"保存多个 REST 接口地址及 Key/Token 凭据，让模型按条目发起 HTTP 请求，并在任务完成时把总结写入每个条目的本地备注。请在「插件 → REST API」中填写和管理凭据。"}}

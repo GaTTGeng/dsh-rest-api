@@ -1,0 +1,3 @@
+- insert:
+    - id: rest-api
+      name: 'dsh-rest-api'
