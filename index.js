@@ -13,7 +13,7 @@ const ENTRY_SCHEMA = {
   required: ['id', 'name', 'baseUrl', 'auth', 'credentialConfigured', 'hasNote', 'noteLength'],
   properties: {
     id: { type: 'string' }, name: { type: 'string' }, baseUrl: { type: 'string' },
-    auth: { type: 'string', enum: ['none', 'bearer', 'header'] }, headerName: { type: 'string' },
+    auth: { type: 'string', enum: ['none', 'bearer', 'basic', 'header'] }, headerName: { type: 'string' }, username: { type: 'string' },
     credentialConfigured: { type: 'boolean' }, hasNote: { type: 'boolean' }, noteLength: { type: 'integer' },
   },
 }
@@ -52,8 +52,9 @@ export function apply(ctx) {
         id: { type: 'string', description: 'get、update、delete 时的条目 ID 或唯一名称。' },
         name: { type: 'string', description: 'create 或 update 的显示名称。' },
         baseUrl: { type: 'string', description: 'create 必需，update 可选。完整 HTTP(S) 基础地址，例如 https://api.example.com/v1；不含查询参数或凭据。' },
-        auth: { type: 'string', enum: ['none', 'bearer', 'header'], description: '鉴权方式；bearer 注入 Authorization: Bearer <token>，header 注入自定义鉴权头，none 无鉴权。' },
-        headerName: { type: 'string', description: 'auth=header 时的自定义头名，例如 X-API-Key；Bearer 用 auth=bearer，不设置此项。' },
+        auth: { type: 'string', enum: ['none', 'bearer', 'basic', 'header'], description: '鉴权方式；bearer 注入 Authorization: Bearer <token>，basic 注入 Authorization: Basic <base64(username:credential)>，header 注入自定义鉴权头，none 无鉴权。' },
+        username: { type: 'string', description: 'auth=basic 时的用户名（不能包含冒号）；密码或 API Token 仍通过 credential 保存。' },
+        headerName: { type: 'string', description: 'auth=header 时的自定义头名，例如 X-API-Key；Bearer / Basic 均使用 Authorization，不设置此项。' },
         credential: { type: 'string', description: '用户明确要求在模型工具中设置新 Key/Token 时传入。write-only，绝不写入结果或备注。未要求更改时省略。' },
         clearCredential: { type: 'boolean', description: '仅 update：auth=none 时清除旧凭据；true 时不能同时传 credential。' },
       },

@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
       emptyNote: '还没有任务备注。模型会在任务收尾时总结已完成的成果。', note: '任务备注', noteHint: '每个条目独立保存。模型只看到有无备注和长度，需要时再读取正文。',
       saveNote: '保存备注', saved: '已保存', deleted: '已删除条目「{name}」。', saving: '保存中…', copy: '复制', copied: '已复制', copyFail: '复制失败，请手动选择内容。', retry: '重试', loading: '正在加载…', loadFail: '加载失败：', saveFailed: '保存失败：', close: '关闭',
       authMethod: '鉴权方式', authNone: '无需鉴权', authBearer: 'Bearer Token', authHeader: '自定义请求头', credential: 'Key / Token', hasCredential: '已保存凭据', missingCredential: '未保存凭据', keyMissing: '填写 Key / Token', replaceKey: '更换 Key / Token', changeAuth: '修改鉴权方式',
+      authBasic: 'Basic（用户名 + Token）', username: '用户名', usernamePlaceholder: '例如 admin', usernameHint: 'Basic 鉴权会将「用户名:密码/Token」按 Base64 编码后写入 Authorization 请求头。', requiredUsername: '请填写用户名（不能包含冒号）。',
       credentialHint: '凭据保存在独立凭据库中。保存后不回显；留空即保留原凭据。', headerName: '鉴权请求头', headerPlaceholder: '例如 X-API-Key', baseUrl: '接口基础地址', name: '名称', namePlaceholder: '例如 项目 API', urlPlaceholder: 'https://api.example.com/v1', requiredName: '请填写名称。', requiredUrl: '请填写完整的 http(s) 地址。', requiredHeader: '请填写自定义请求头名称。', requiredSecret: '首次使用该鉴权方式时必须填写 Key / Token。',
       edit: '编辑', delete: '删除', confirmDelete: '确认删除', cancel: '取消', keep: '保留', save: '保存', editing: '正在保存…', deleteHint: '删除条目会同时删除其凭据；本地备注保留。', headerHint: '值自动填充为已保存凭据。Bearer 模式使用 Authorization 请求头，无需填写此项。', changedNote: '备注已被其他操作更新，当前编辑内容未覆盖。请先复制未保存的内容，再重新加载备注。', reload: '重新加载备注', back: '返回条目', dirty: '未保存的修改', synced: '与已保存内容一致',
     }
@@ -21,6 +22,7 @@ window.__ModuleLoader__.load({
       emptyNote: 'No task notes yet. The agent summarizes completed work here when a task ends.', note: 'Task notes', noteHint: 'Each connection has its own note. The agent sees only its presence and length, then reads the text on demand.',
       saveNote: 'Save note', saved: 'Saved', deleted: 'Deleted “{name}”.', saving: 'Saving…', copy: 'Copy', copied: 'Copied', copyFail: 'Copy failed. Select the text to copy it manually.', retry: 'Retry', loading: 'Loading…', loadFail: 'Could not load: ', saveFailed: 'Could not save: ', close: 'Close',
       authMethod: 'Authentication', authNone: 'No authentication', authBearer: 'Bearer token', authHeader: 'Custom header', credential: 'API key / token', hasCredential: 'Credential saved', missingCredential: 'No credential saved', keyMissing: 'Add API key / token', replaceKey: 'Replace API key / token', changeAuth: 'Change authentication',
+      authBasic: 'Basic (Username + Token)', username: 'Username', usernamePlaceholder: 'e.g. admin', usernameHint: 'Basic auth sends Base64-encoded username:password/token in the Authorization header.', requiredUsername: 'Enter a username without colons.',
       credentialHint: 'Stored in the separate credential store. Saved values are never shown. Leave blank to keep the current credential.', headerName: 'Authentication header', headerPlaceholder: 'e.g. X-API-Key', baseUrl: 'Base URL', name: 'Name', namePlaceholder: 'e.g. Project API', urlPlaceholder: 'https://api.example.com/v1', requiredName: 'Enter a name.', requiredUrl: 'Enter a full http(s) URL.', requiredHeader: 'Enter the custom header name.', requiredSecret: 'A key or token is required when first using this authentication method.',
       edit: 'Edit', delete: 'Delete', confirmDelete: 'Confirm delete', cancel: 'Cancel', keep: 'Keep', save: 'Save', editing: 'Saving…', deleteHint: 'Deleting a connection also deletes its credential. Its local note is kept.', headerHint: 'The saved credential fills this header automatically. Bearer uses Authorization; no header name is needed.', changedNote: 'The note was updated elsewhere, so your edits were not overwritten. Copy any unsaved text and reload the note.', reload: 'Reload note', back: 'Back to connections', dirty: 'Unsaved changes', synced: 'Matches the saved note',
     }
@@ -65,6 +67,7 @@ window.__ModuleLoader__.load({
       const [url, setUrl] = useState(entry?.baseUrl || '')
       const [auth, setAuth] = useState(entry?.auth || 'bearer')
       const [headerName, setHeaderName] = useState(entry?.headerName || '')
+      const [username, setUsername] = useState(entry?.username || '')
       const [secret, setSecret] = useState('')
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
@@ -76,11 +79,13 @@ window.__ModuleLoader__.load({
         if (!name.trim()) return setError(t('requiredName'))
         if (!/^https?:\/\//i.test(url.trim())) return setError(t('requiredUrl'))
         if (auth === 'header' && !headerName.trim()) return setError(t('requiredHeader'))
+        if (auth === 'basic' && (!username.trim() || username.includes(':'))) return setError(t('requiredUsername'))
         if (auth !== 'none' && !secret.trim() && (!entry?.credentialConfigured || change)) return setError(t('requiredSecret'))
         setError(''); setBusy(true)
         try {
           const data = { name: name.trim(), baseUrl: url.trim(), auth }
           if (auth === 'header') data.headerName = headerName.trim()
+          if (auth === 'basic') data.username = username.trim()
           if (auth !== 'none' && secret.trim()) data.credential = secret.trim()
           if (entry && auth === 'none' && entry.auth !== 'none') data.clearCredential = true
           const result = await api(entry ? pathFor(entry.id) : '', { method: entry ? 'PUT' : 'POST', body: data })
@@ -93,7 +98,8 @@ window.__ModuleLoader__.load({
         h(TextField, { name: 'rest-name', label: t('name'), placeholder: t('namePlaceholder'), value: name, onChange: setName }),
         h(TextField, { name: 'rest-url', label: t('baseUrl'), type: 'url', placeholder: t('urlPlaceholder'), value: url, onChange: setUrl }),
         h('label', { className: 'r-api-field' }, h('span', { className: 'r-api-field-label' }, t('authMethod')), h('select', { className: 'r-api-input', name: 'rest-auth', value: auth, onChange: event => setAuth(event.target.value) },
-          h('option', { value: 'bearer' }, t('authBearer')), h('option', { value: 'header' }, t('authHeader')), h('option', { value: 'none' }, t('authNone')))),
+          h('option', { value: 'bearer' }, t('authBearer')), h('option', { value: 'basic' }, t('authBasic')), h('option', { value: 'header' }, t('authHeader')), h('option', { value: 'none' }, t('authNone')))),
+        auth === 'basic' ? h(TextField, { name: 'rest-username', label: t('username'), placeholder: t('usernamePlaceholder'), value: username, onChange: setUsername, hint: t('usernameHint') }) : null,
         auth === 'header' ? h(TextField, { name: 'rest-header', label: t('headerName'), placeholder: t('headerPlaceholder'), value: headerName, onChange: setHeaderName, hint: t('headerHint') }) : null,
         auth !== 'none' ? h(TextField, { name: 'rest-credential', label: t('credential'), type: 'password', value: secret, onChange: setSecret, hint: t('credentialHint'), placeholder: entry?.credentialConfigured && auth === entry.auth ? t('credentialHint') : 'API key / token' }) : null,
         h('div', { className: 'r-api-actions' }, h('button', { type: 'submit', className: 'r-api-btn r-api-primary', disabled: busy }, busy ? t('editing') : t('save')), h('button', { type: 'button', className: 'r-api-btn', disabled: busy, onClick: onCancel }, t('cancel'))))
@@ -196,7 +202,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'r-api-row-name' }, entry.name), h('span', { className: 'r-api-url' }, entry.baseUrl), h('span', { className: 'r-api-status' }, h('span', { className: `r-api-dot ${entry.auth === 'none' ? '' : entry.credentialConfigured ? 'is-ok' : 'is-missing'}` }), entry.auth === 'none' ? t('authNone') : entry.credentialConfigured ? t('hasCredential') : t('missingCredential'))))) : null,
             h('section', { className: 'r-api-detail', style: entries.length ? undefined : { gridColumn: '1 / -1' } }, form !== null ? h('div', { className: 'r-api-card' }, h('h2', { className: 'r-api-section-title', style: { fontSize: '15px' } }, form.name), h(ConnectionForm, { key: form.id || 'new', entry: form.id ? form : null, onCancel: () => setForm(null), onSaved: saved => { setForm(null); setNotice(['saved', '']); loadEntries(saved.id) } }))
               : selected ? h('div', { className: 'r-api-card' },
-                h('div', { className: 'r-api-detail-head' }, h('div', {}, h('h2', { className: 'r-api-name' }, selected.name), h('div', { className: 'r-api-auth' }, `${selected.auth === 'none' ? t('authNone') : selected.auth === 'bearer' ? t('authBearer') : `${t('authHeader')} · ${selected.headerName}`} · ${selected.auth === 'none' ? '' : selected.credentialConfigured ? t('hasCredential') : t('missingCredential')}`)), h('div', { className: 'r-api-actions' }, h('button', { type: 'button', className: 'r-api-btn', onClick: () => openForm(selected) }, selected.credentialConfigured || selected.auth === 'none' ? t('edit') : t('keyMissing')), h('button', { type: 'button', className: 'r-api-btn r-api-danger', onClick: () => setDeleteId(selected.id) }, t('delete')))),
+                h('div', { className: 'r-api-detail-head' }, h('div', {}, h('h2', { className: 'r-api-name' }, selected.name), h('div', { className: 'r-api-auth' }, `${selected.auth === 'none' ? t('authNone') : selected.auth === 'bearer' ? t('authBearer') : selected.auth === 'basic' ? `${t('authBasic')} · ${selected.username}` : `${t('authHeader')} · ${selected.headerName}`} · ${selected.auth === 'none' ? '' : selected.credentialConfigured ? t('hasCredential') : t('missingCredential')}`)), h('div', { className: 'r-api-actions' }, h('button', { type: 'button', className: 'r-api-btn', onClick: () => openForm(selected) }, selected.credentialConfigured || selected.auth === 'none' ? t('edit') : t('keyMissing')), h('button', { type: 'button', className: 'r-api-btn r-api-danger', onClick: () => setDeleteId(selected.id) }, t('delete')))),
                 h('div', { className: 'r-api-url', style: { marginTop: '13px' } }, selected.baseUrl),
                 deleteId === selected.id ? h('div', { className: 'r-api-alert', style: { marginTop: '14px' } }, t('deleteHint'), h('div', { className: 'r-api-actions' }, h('button', { type: 'button', className: 'r-api-btn r-api-danger', onClick: () => remove(selected) }, t('confirmDelete')), h('button', { type: 'button', className: 'r-api-btn', onClick: () => setDeleteId(null) }, t('cancel')))) : null,
                 h('div', { className: 'r-api-section' }, h('h3', { className: 'r-api-section-title' }, t('note')), h('p', { className: 'r-api-text' }, t('noteHint')),

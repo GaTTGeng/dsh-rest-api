@@ -7,13 +7,13 @@
 在 DSH 的 **插件 → 添加插件** 中输入版本对应的 Release 安装包地址。
 
 ```text
-https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.4/dsh-rest-api-1.0.4.tgz
+https://github.com/GaTTGeng/dsh-rest-api/releases/download/v1.0.5/dsh-rest-api-1.0.5.tgz
 ```
 
 如果 Release 附件下载超时，可在同一安装入口使用该 Release 的 GitHub 标签源码包。
 
 ```text
-https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.4
+https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.5
 ```
 
 ## 填写地址和凭据
@@ -21,6 +21,7 @@ https://codeload.github.com/GaTTGeng/dsh-rest-api/tar.gz/refs/tags/v1.0.4
 点击左侧导航的 **REST API** 打开管理页，也可以从 **插件 → REST API** 进入。点击 **新增条目**，填写名称、完整基础地址和 Key / Token。基础地址示例：`https://api.example.com/v1`。
 
 - **Bearer Token**：自动添加 `Authorization: Bearer <Key/Token>`。
+- **Basic（用户名 + Token）**：自动将 `用户名:密码/Token` 进行 Base64 编码，添加 `Authorization: Basic <base64>`，适合 Jenkins 等 HTTP Basic 接口。
 - **自定义请求头**：例如 `X-API-Key: <Key/Token>`，适合不能使用 Bearer 的接口。
 - **无需鉴权**：不注入凭据；可单独用于调用公开接口。
 
@@ -51,7 +52,7 @@ Key / Token 使用 DSH 的独立凭据库，与连接元数据分开。页面和
 
 数据位于 DSH 主目录下的 `rest-api` 子目录，默认是 `%USERPROFILE%\.dsh\rest-api`：
 
-- `connections.json`：名称、基础地址、鉴权类型和请求头名。不保存 Key / Token。
+- `connections.json`：名称、基础地址、鉴权类型、用户名（仅 Basic）和请求头名。不保存 Key / Token。
 - `notes/<条目ID>.md`：备注文件，可直接查看，UTF-8，每条最多 32,000 字符。页面编辑使用读取时的长度检查并发修改；模型替换备注也支持 `expectedLength`。
 - Key / Token 由 DSH 的凭据服务保存，记录键为 `dsh-rest-api/<条目ID>`，不混入备注或连接 JSON。
 
